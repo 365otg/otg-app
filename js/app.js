@@ -158,7 +158,7 @@
     document.documentElement.setAttribute("data-theme", t);
     try { localStorage.setItem("otg_theme", t); } catch (e) {}
     const meta = $("#themeColorMeta");
-    if (meta) meta.setAttribute("content", t === "light" ? "#F7F4EC" : "#08111F");
+    if (meta) meta.setAttribute("content", t === "light" ? "#F5EFE0" : "#0A0A0A");
     const sunSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
     const moonSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
     $$(".theme-toggle").forEach((btn) => {
@@ -208,22 +208,30 @@
     const h = (raw || "").replace(/^#/, "").toLowerCase();
     if (h === "network") return "home";
     if (h === "watch") return "radio";
+    if (h.startsWith("story=")) return "story";
     if (TABS.some((t) => t.id === h)) return h;
     return "home";
   }
 
+  function storyUrlFromHash(raw) {
+    const h = (raw || "").replace(/^#/, "");
+    if (!h.toLowerCase().startsWith("story=")) return "";
+    try { return decodeURIComponent(h.slice(6)); } catch (e) { return ""; }
+  }
+
   function switchTab(id, pushHash = false) {
-    const target = TABS.some((t) => t.id === id) ? id : "home";
+    const target = (id === "story" || TABS.some((t) => t.id === id)) ? id : "home";
     state.tab = target;
     $$(".tab").forEach((sec) => {
       sec.hidden = sec.id !== `tab-${target}`;
     });
+    const navTarget = target === "story" ? "home" : target;
     $$(".nav-item").forEach((btn) => {
-      const active = btn.dataset.tab === target;
+      const active = btn.dataset.tab === navTarget;
       btn.classList.toggle("active", active);
       btn.setAttribute("aria-current", active ? "page" : "false");
     });
-    if (pushHash && location.hash !== `#${target}`) {
+    if (pushHash && target !== "story" && location.hash !== `#${target}`) {
       history.replaceState(null, "", `#${target}`);
     }
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -231,6 +239,7 @@
     if (target === "home" && !state.feedLoaded) loadNetworkFeeds();
     if (target === "today") renderAlmanacDay(state.almanacMonth, state.almanacDay);
     if (target === "vault" && !state.vaultLoaded) loadVault();
+    if (target === "story") openStoryFromHash();
   }
 
   // Format date
@@ -309,7 +318,7 @@
     if (popRes.status === "fulfilled" && Array.isArray(popRes.value?.items) && popRes.value.items.length) {
       const popGrid = $("#popularGrid");
       popGrid.innerHTML = popRes.value.items.slice(0, 4).map((it) => `
-        <a class="pop-card" href="${esc(it.u || it.l)}" target="_blank" rel="noopener">
+        <a class="pop-card" href="${esc(it.u || it.l)}" data-story="${esc(it.u || it.l)}" data-site="${esc(siteNameForUrl(it.u || it.l))}" data-title="${esc(it.t)}" data-img="${esc(it.i || it.th || "")}" data-date="${esc(it.d || "")}">
           <div class="pthumb">
             <img src="${esc(it.i || it.th || "assets/p80-logo.png")}" alt="" loading="lazy" onerror="this.src='assets/p80-logo.png';this.classList.add('logo-fallback')">
           </div>
@@ -356,7 +365,7 @@
     $("#postGrid").innerHTML = shown.map((it) => {
       const hasImg = Boolean(it.th);
       return `
-        <a class="post" href="${esc(it.l)}" target="_blank" rel="noopener">
+        <a class="post" href="${esc(it.l)}" data-story="${esc(it.l)}" data-site="${esc(it.s || siteNameForUrl(it.l))}" data-title="${esc(it.t)}" data-img="${esc(it.th || "")}" data-date="${esc(it.d || "")}" data-tags="${esc((it.tags || []).join("|"))}">
           <div class="pthumb">
             <img src="${esc(hasImg ? it.th : "assets/p80-logo.png")}" class="${hasImg ? "" : "logo-fallback"}" alt="" loading="lazy" onerror="this.src='assets/p80-logo.png';this.classList.add('logo-fallback')">
           </div>
@@ -983,6 +992,265 @@
     }
   }
 
+
+  // ---------- Native in-app story reader ----------
+  const storyCache = new Map();
+  let storyToken = 0;
+
+  function siteNameForUrl(url) {
+    try {
+      const host = new URL(url).hostname.replace(/^www\./, "");
+      const hit = NETWORK_SITES.find((s) => s.key !== "all" && new URL(s.url).hostname.replace(/^www\./, "") === host);
+      return hit ? hit.name : "The O.T.G Network";
+    } catch (e) { return "The O.T.G Network"; }
+  }
+
+  function isOtgStoryUrl(url) {
+    try {
+      const u = new URL(url);
+      if (u.protocol !== "https:") return false;
+      const host = u.hostname.replace(/^www\./, "");
+      const known = NETWORK_SITES.some((s) => new URL(s.url).hostname.replace(/^www\./, "") === host);
+      return known && /\/\d{4}\/\d{2}\/.+\.html$/.test(u.pathname);
+    } catch (e) { return false; }
+  }
+
+  function jsonp(url, timeoutMs = 12000) {
+    return new Promise((resolve, reject) => {
+      const cb = "otgJsonp" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      const s = document.createElement("script");
+      let done = false;
+      const cleanup = () => { done = true; clearTimeout(timer); delete window[cb]; s.remove(); };
+      const timer = setTimeout(() => { if (!done) { cleanup(); reject(new Error("timeout")); } }, timeoutMs);
+      window[cb] = (data) => { cleanup(); resolve(data); };
+      s.onerror = () => { if (!done) { cleanup(); reject(new Error("load failed")); } };
+      s.src = url + (url.includes("?") ? "&" : "?") + "callback=" + cb;
+      s.async = true;
+      document.head.appendChild(s);
+    });
+  }
+
+  async function fetchStory(url) {
+    if (storyCache.has(url)) return storyCache.get(url);
+    const u = new URL(url);
+    const feed = `https://${u.hostname}/feeds/posts/default?alt=json-in-script&max-results=1&path=${encodeURIComponent(u.pathname)}`;
+    const data = await jsonp(feed);
+    const entry = data?.feed?.entry?.[0];
+    if (!entry) throw new Error("not found");
+    const story = {
+      title: entry.title?.$t || "",
+      html: entry.content?.$t || entry.summary?.$t || "",
+      published: entry.published?.$t || "",
+      tags: (entry.category || []).map((c) => c.term).filter(Boolean)
+    };
+    storyCache.set(url, story);
+    return story;
+  }
+
+  // Allowlist sanitizer: keeps readable article markup, drops scripts, iframes, embeds, styles and handlers.
+  const ALLOWED_TAGS = new Set(["P","H2","H3","H4","H5","H6","UL","OL","LI","A","IMG","STRONG","B","EM","I","U","BLOCKQUOTE","BR","HR","FIGURE","FIGCAPTION","TABLE","THEAD","TBODY","TR","TH","TD","DIV","SPAN","SUP","SUB","SMALL","DL","DT","DD","DETAILS","SUMMARY","TIME","MARK","CODE","PRE"]);
+  const DROP_TAGS = new Set(["SCRIPT","STYLE","IFRAME","OBJECT","EMBED","FORM","INPUT","BUTTON","LINK","META","NOSCRIPT","SVG","CANVAS","VIDEO","AUDIO","SOURCE","TEMPLATE","BASE"]);
+
+  function sanitizeStoryHtml(rawHtml, storyUrl) {
+    const doc = new DOMParser().parseFromString(`<div id="otgRoot">${rawHtml}</div>`, "text/html");
+    const root = doc.getElementById("otgRoot");
+    const walk = (node) => {
+      Array.from(node.children).forEach((el) => {
+        const tag = el.tagName.toUpperCase();
+        if (DROP_TAGS.has(tag)) { el.remove(); return; }
+        walk(el);
+        if (!ALLOWED_TAGS.has(tag)) { el.replaceWith(...Array.from(el.childNodes)); return; }
+        Array.from(el.attributes).forEach((a) => {
+          const n = a.name.toLowerCase();
+          const keep = n === "href" || n === "src" || n === "alt" || n === "title" || n === "colspan" || n === "rowspan";
+          if (!keep) el.removeAttribute(a.name);
+        });
+        if (tag === "A") {
+          const href = el.getAttribute("href") || "";
+          if (!/^https?:\/\//i.test(href) && !href.startsWith("#")) { el.removeAttribute("href"); }
+          else { el.setAttribute("target", "_blank"); el.setAttribute("rel", "noopener"); }
+        }
+        if (tag === "IMG") {
+          let src = el.getAttribute("src") || "";
+          if (src.startsWith("//")) src = "https:" + src;
+          if (!/^https?:\/\//i.test(src)) { el.remove(); return; }
+          el.setAttribute("src", src.replace(/^http:\/\//i, "https://"));
+          el.setAttribute("loading", "lazy");
+          el.setAttribute("referrerpolicy", "no-referrer-when-downgrade");
+        }
+      });
+    };
+    walk(root);
+    // Drop an opening image that just repeats the leader image (shown in the hero)
+    return root.innerHTML;
+  }
+
+  function setReaderOpenLinks(url, site) {
+    const label = `Open on ${site} \u2197`;
+    ["#readerOpenTop", "#readerOpen"].forEach((sel) => {
+      const a = $(sel);
+      if (a) { a.href = url; a.textContent = label; }
+    });
+  }
+
+  function renderReaderFallback(url, site, message) {
+    $("#readerBody").innerHTML = `<div class="reader-note"><p>${esc(message)}</p><p><a class="btn btn-gold" href="${esc(url)}" target="_blank" rel="noopener">Open on ${esc(site)} \u2197</a></p></div>`;
+  }
+
+  async function openStory(meta, push) {
+    const url = meta.url;
+    if (!isOtgStoryUrl(url)) { window.open(url, "_blank", "noopener"); return; }
+    const site = meta.site || siteNameForUrl(url);
+    if (push) {
+      history.pushState({ otgStory: true }, "", "#story=" + encodeURIComponent(url));
+    }
+    if (state.tab !== "story") switchTab("story", false);
+    const token = ++storyToken;
+    $("#readerSite").textContent = site;
+    $("#readerTitle").textContent = meta.title || "Loading story\u2026";
+    $("#readerMeta").textContent = meta.date ? formatDateShort(meta.date) : "";
+    setReaderOpenLinks(url, site);
+    const hero = $("#readerHero");
+    const heroImg = $("#readerHeroImg");
+    if (meta.img) { heroImg.src = meta.img; heroImg.alt = meta.title || ""; hero.hidden = false; }
+    else { hero.hidden = true; heroImg.removeAttribute("src"); }
+    const tagsEl = $("#readerTags");
+    const showTags = (tags) => {
+      tagsEl.innerHTML = (tags || []).slice(0, 12).map((t) => `<span class="tag">${esc(t)}</span>`).join("");
+    };
+    showTags(meta.tags || []);
+    $("#readerBody").innerHTML = '<p class="muted">Loading the full story\u2026</p>';
+    document.title = (meta.title ? meta.title + " | " : "") + "The O.T.G Network App";
+    try {
+      const story = await fetchStory(url);
+      if (token !== storyToken) return;
+      if (story.title) $("#readerTitle").textContent = story.title;
+      if (story.published && !meta.date) $("#readerMeta").textContent = formatDateShort(story.published);
+      if (story.tags && story.tags.length) showTags(story.tags);
+      let clean = sanitizeStoryHtml(story.html, url);
+      // Avoid showing the leader image twice (hero + first body image)
+      const heroSrc = !hero.hidden ? (heroImg.getAttribute("src") || "") : "";
+      const imgKey = (s) => { try { const p = new URL(s, location.href).pathname.split("/"); return p[p.length - 1] + "|" + p.slice(0, -2).join("/"); } catch (e) { return s; } };
+      if (heroSrc) {
+        const tmp = document.createElement("div");
+        tmp.innerHTML = clean;
+        const firstImg = tmp.querySelector("img");
+        if (firstImg && imgKey(firstImg.getAttribute("src") || "") === imgKey(heroSrc)) {
+          const parent = firstImg.parentElement;
+          firstImg.remove();
+          if (parent && parent !== tmp && !parent.textContent.trim() && !parent.querySelector("img")) parent.remove();
+          clean = tmp.innerHTML;
+        }
+      } else {
+        const tmp = document.createElement("div");
+        tmp.innerHTML = clean;
+        const firstImg = tmp.querySelector("img");
+        if (firstImg) {
+          heroImg.src = firstImg.getAttribute("src");
+          heroImg.alt = firstImg.getAttribute("alt") || "";
+          hero.hidden = false;
+          const parent = firstImg.parentElement;
+          firstImg.remove();
+          if (parent && parent !== tmp && !parent.textContent.trim() && !parent.querySelector("img")) parent.remove();
+          clean = tmp.innerHTML;
+        }
+      }
+      if (clean.replace(/<[^>]+>/g, "").trim() || /<img/i.test(clean)) $("#readerBody").innerHTML = clean;
+      else renderReaderFallback(url, site, "This story is best read on the original blog.");
+    } catch (err) {
+      if (token !== storyToken) return;
+      renderReaderFallback(url, site, navigator.onLine === false
+        ? "You appear to be offline. Reconnect to read this story here, or open it on the blog."
+        : "The full story could not be loaded inside the app right now. You can read it directly on the blog.");
+    }
+  }
+
+  function openStoryFromHash() {
+    const url = storyUrlFromHash(location.hash);
+    if (!url || !isOtgStoryUrl(url)) { switchTab("home", true); return; }
+    const known = state.feedItems.find((it) => it.l === url);
+    openStory({
+      url,
+      title: known?.t || "",
+      site: known?.s || siteNameForUrl(url),
+      img: known?.th || "",
+      date: known?.d || "",
+      tags: known?.tags || []
+    }, false);
+  }
+
+  function readerBack() {
+    if (history.state && history.state.otgStory) { history.back(); return; }
+    switchTab("home", true);
+  }
+
+  function initStoryReader() {
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest("a[data-story]");
+      if (!a) return;
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const url = a.dataset.story;
+      if (!isOtgStoryUrl(url)) return;
+      e.preventDefault();
+      openStory({
+        url,
+        title: a.dataset.title || "",
+        site: a.dataset.site || "",
+        img: a.dataset.img || "",
+        date: a.dataset.date || "",
+        tags: (a.dataset.tags || "").split("|").filter(Boolean)
+      }, true);
+    });
+    $("#readerBack").addEventListener("click", readerBack);
+    $("#readerBackBottom").addEventListener("click", readerBack);
+    window.addEventListener("popstate", () => {
+      switchTab(normalizeHash(location.hash), false);
+    });
+  }
+
+  // ---------- Explore Everything panel ----------
+  function initExplore() {
+    const panel = $("#explorePanel");
+    if (!panel) return;
+    const appItems = [
+      { tab: "home", name: "Network Hub", desc: "Live stories from all 18 blogs" },
+      { tab: "today", name: "Today in O.T.G History", desc: "Perpetual Almanac, all 366 days" },
+      { tab: "vault", name: "O.T.G Archives Card Vault", desc: "26-card showcase & 510-card checklist" },
+      { tab: "radio", name: "Watch & O.T.G Radio", desc: "Paris Eighty & Supply The Work videos" },
+      { tab: "store", name: "2027 Library & Store", desc: "Blueprints, bundles, Almanac & cards" }
+    ];
+    const hubs = [
+      { name: "O.T.G Radio", desc: "Live stream hub", url: "https://www.theotgnetwork.com/p/the-otg-radio.html" },
+      { name: "O.T.G Wiki", desc: "Artist, history & culture profiles", url: "https://www.theotgnetwork.com/p/the-otg-wiki.html" },
+      { name: "O.T.G News on Substack", desc: "Newsletter", url: "https://brotherotg.substack.com" },
+      { name: "YouTube \u00b7 Paris Eighty", desc: "@ParisEighty", url: "https://www.youtube.com/@ParisEighty" },
+      { name: "YouTube \u00b7 Supply The Work", desc: "@SupplyTheWorkTV", url: "https://www.youtube.com/@SupplyTheWorkTV" },
+      { name: "The O.T.G Perpetual Almanac (2027)", desc: "Gumroad", url: "https://charlesparismusic.gumroad.com/l/zdqvkb" },
+      { name: "O.T.G Archives Card Vault", desc: "Free 5-Card Pack on Gumroad", url: "https://charlesparismusic.gumroad.com/l/deigre" },
+      { name: "Official Gumroad Store", desc: "All O.T.G products", url: "https://charlesparismusic.gumroad.com" }
+    ];
+    $("#exploreApp").innerHTML = appItems.map((i) => `
+      <button class="explore-item" type="button" data-explore-tab="${i.tab}"><strong>${esc(i.name)}</strong><span>${esc(i.desc)}</span></button>
+    `).join("");
+    $("#exploreHubs").innerHTML = hubs.map((h) => `
+      <a class="explore-item" href="${esc(h.url)}" target="_blank" rel="noopener"><strong>${esc(h.name)} \u2197</strong><span>${esc(h.desc)}</span></a>
+    `).join("");
+    $("#exploreBlogs").innerHTML = NETWORK_SITES.filter((s) => s.key !== "all").map((s) => `
+      <a class="explore-item" href="${esc(s.url)}" target="_blank" rel="noopener"><strong>${esc(s.name)} \u2197</strong><span>${esc(s.desc)}</span></a>
+    `).join("");
+
+    const open = () => { panel.hidden = false; document.body.classList.add("no-scroll"); $(".explore-panel", panel)?.scrollTo(0, 0); };
+    const close = () => { panel.hidden = true; document.body.classList.remove("no-scroll"); };
+    $$(".explore-trigger").forEach((b) => b.addEventListener("click", open));
+    panel.addEventListener("click", (e) => {
+      if (e.target.closest("[data-explore-close]")) { close(); return; }
+      const t = e.target.closest("[data-explore-tab]");
+      if (t) { close(); switchTab(t.dataset.exploreTab, true); return; }
+      if (e.target.closest("a.explore-item")) close();
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) close(); });
+  }
+
   // Boot
   initTheme();
   buildNav();
@@ -991,6 +1259,8 @@
   initVideos();
   initStore();
   initModals();
+  initStoryReader();
+  initExplore();
   initPWA();
 
   window.addEventListener("hashchange", () => {

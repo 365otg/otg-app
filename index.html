@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The O.T.G Network App | P80</title>
 <meta name="description" content="The official O.T.G Network app: live stories across all 18 O.T.G Network blogs, Today in O.T.G History from the O.T.G Perpetual Almanac, the O.T.G Archives Card Vault, O.T.G Radio, and the 2027 O.T.G Blueprint Library.">
-<meta name="theme-color" content="#08111F" id="themeColorMeta">
+<meta name="theme-color" content="#0A0A0A" id="themeColorMeta">
 <meta name="color-scheme" content="dark light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -26,7 +26,7 @@
     if (t === "light" || t === "dark") {
       document.documentElement.setAttribute("data-theme", t);
       var m = document.getElementById("themeColorMeta");
-      if (m) m.setAttribute("content", t === "light" ? "#F7F4EC" : "#08111F");
+      if (m) m.setAttribute("content", t === "light" ? "#F5EFE0" : "#0A0A0A");
     }
   } catch (e) {}
 })();
@@ -42,6 +42,9 @@
     <span class="brand-text"><strong>The O.T.G Network</strong><small>P80 · Over Time Grind</small></span>
   </a>
   <nav class="side-nav" id="sideNav"></nav>
+  <button class="btn btn-outline btn-block explore-trigger" type="button" aria-haspopup="dialog" aria-controls="explorePanel">
+    <span aria-hidden="true">&#9776;</span> Explore Everything
+  </button>
   <div class="side-foot">
     <button class="btn btn-outline btn-block theme-toggle" type="button" aria-label="Switch color theme">
       <span class="theme-icon" aria-hidden="true"></span>
@@ -56,9 +59,12 @@
   <header class="topbar">
     <a class="topbar-brand" href="#home">
       <img src="assets/p80-logo.png" alt="P80 logo" width="36" height="36">
-      <span>The O.T.G Network</span>
+      <span>O.T.G Network</span>
     </a>
     <div class="topbar-actions">
+      <button class="btn btn-outline btn-sm explore-trigger" type="button" aria-haspopup="dialog" aria-controls="explorePanel" aria-label="Explore everything in the O.T.G Network">
+        <span aria-hidden="true">&#9776;</span> Explore
+      </button>
       <button class="btn btn-outline btn-sm theme-toggle" type="button" aria-label="Switch color theme">
         <span class="theme-icon" aria-hidden="true"></span>
         <span class="theme-label">Light</span>
@@ -93,6 +99,8 @@
           <a class="pill" href="#vault">Card Vault</a>
           <a class="pill" href="#radio">YouTube &amp; Radio</a>
           <a class="pill" href="#store">2027 Library</a>
+          <a class="pill" href="https://www.theotgnetwork.com/p/the-otg-wiki.html" target="_blank" rel="noopener">O.T.G Wiki &#8599;</a>
+          <a class="pill" href="https://brotherotg.substack.com" target="_blank" rel="noopener">Substack &#8599;</a>
           <a class="pill pill-gold" href="https://charlesparismusic.gumroad.com/l/fnivyh" target="_blank" rel="noopener">4-Book Bundle</a>
         </div>
       </div>
@@ -367,6 +375,26 @@
       </div>
       <div class="follow-grid" id="followGrid"></div>
     </section>
+
+    <!-- STORY READER (native in-app reader) -->
+    <section class="tab reader" id="tab-story" data-title="Story" hidden>
+      <div class="reader-bar">
+        <button class="btn btn-outline btn-sm" id="readerBack" type="button">&larr; Back to Stories</button>
+        <a class="btn btn-gold btn-sm" id="readerOpenTop" href="https://www.theotgnetwork.com" target="_blank" rel="noopener">Open on Blog &#8599;</a>
+      </div>
+      <article class="reader-article card">
+        <p class="eyebrow" id="readerSite">O.T.G Network</p>
+        <h1 class="reader-title" id="readerTitle">Loading story&hellip;</h1>
+        <p class="muted small" id="readerMeta"></p>
+        <div class="reader-hero" id="readerHero" hidden><img id="readerHeroImg" alt=""></div>
+        <div class="reader-body" id="readerBody" aria-live="polite"><p class="muted">Loading the full story&hellip;</p></div>
+        <div class="reader-tags" id="readerTags"></div>
+        <div class="reader-actions">
+          <a class="btn btn-gold" id="readerOpen" href="https://www.theotgnetwork.com" target="_blank" rel="noopener">Open on Blog &#8599;</a>
+          <button class="btn btn-outline" id="readerBackBottom" type="button">&larr; Back to Stories</button>
+        </div>
+      </article>
+    </section>
   </main>
 
   <footer class="footer">
@@ -398,6 +426,26 @@
     <h3 id="installModalTitle">Install The O.T.G Network</h3>
     <div id="installSteps"></div>
     <button class="btn btn-gold" type="button" data-close>Got It</button>
+  </div>
+</div>
+
+
+<div class="explore" id="explorePanel" hidden role="dialog" aria-modal="true" aria-labelledby="exploreTitle">
+  <div class="explore-backdrop" data-explore-close></div>
+  <div class="explore-panel">
+    <div class="explore-head">
+      <div>
+        <p class="eyebrow">One tap to anywhere</p>
+        <h2 id="exploreTitle">Explore The O.T.G Network</h2>
+      </div>
+      <button class="icon-btn" type="button" data-explore-close aria-label="Close Explore">&times;</button>
+    </div>
+    <h3 class="explore-sub">Inside the App</h3>
+    <div class="explore-grid" id="exploreApp"></div>
+    <h3 class="explore-sub">O.T.G Hubs</h3>
+    <div class="explore-grid" id="exploreHubs"></div>
+    <h3 class="explore-sub">All 18 O.T.G Network Blogs</h3>
+    <div class="explore-grid" id="exploreBlogs"></div>
   </div>
 </div>
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = "otg-network-app-v1";
+const CACHE_NAME = "otg-network-app-v3";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
