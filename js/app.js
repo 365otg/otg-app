@@ -239,7 +239,7 @@
     if (target === "home" && !state.feedLoaded) loadNetworkFeeds();
     if (target === "today") renderAlmanacDay(state.almanacMonth, state.almanacDay);
     if (target === "vault" && !state.vaultLoaded) loadVault();
-    if (target === "story") openStoryFromHash();
+    // Story deep links are opened by applyRoute()
   }
 
   // Format date
@@ -271,6 +271,7 @@
     pillsEl.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-site]");
       if (!btn) return;
+      state.feedSavedOnly = false;
       state.feedSite = btn.dataset.site;
       state.feedLimit = 18;
       $$(".site-pill", pillsEl).forEach((b) => {
@@ -329,6 +330,7 @@
         </a>
       `).join("");
       $("#popularSection").hidden = false;
+      decoratePopular();
     }
 
     if (latestRes.status === "fulfilled" && Array.isArray(latestRes.value?.items)) {
@@ -529,6 +531,7 @@
 
   async function renderAlmanacDay(mNum, dNum) {
     const view = $("#dayView");
+    syncTodayHash();
     try {
       const monthData = await loadAlmanacMonth(mNum);
       const dayKey = pad2(dNum);
@@ -1204,7 +1207,7 @@
     $("#readerBack").addEventListener("click", readerBack);
     $("#readerBackBottom").addEventListener("click", readerBack);
     window.addEventListener("popstate", () => {
-      switchTab(normalizeHash(location.hash), false);
+      applyRoute();
     });
   }
 
@@ -1251,6 +1254,697 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) close(); });
   }
 
+
+  // =====================================================================
+  // Upgrades: deep links, saved stories, share, global search, live player
+  // =====================================================================
+  const APP_BASE = "https://app.theotgnetwork.com/";
+  const SAVED_KEY = "otg_saved_stories";
+  const LIVE_CHANNELS = {
+    p80: { id: "UCz4GDiCOWci-3ihX5ZyiXlA", name: "Paris Eighty" },
+    stw: { id: "UC1P8gP58ncgN96QA28Buwug", name: "Supply The Work" }
+  };
+  let currentStory = null;
+  let currentModalCard = null;
+  let pendingCardId = "";
+  let sampleCards = [];
+  let routeReady = false;
+
+  function appLink(hash) {
+    return APP_BASE + (hash ? "#" + hash : "");
+  }
+
+  // ---------- Toast ----------
+  let toastTimer = 0;
+  function showToast(msg) {
+    const t = $("#toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
+  }
+
+  // ---------- Share ----------
+  async function shareLink(title, text, url) {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text, url });
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    let copied = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(url);
+        copied = true;
+      }
+    } catch (e) {}
+    if (!copied) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = url;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        copied = document.execCommand("copy");
+        ta.remove();
+      } catch (e) {}
+    }
+    showToast(copied ? "Link copied" : url);
+  }
+
+  // ---------- Saved stories ----------
+  function loadSaved() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(SAVED_KEY) || "[]");
+      return Array.isArray(arr) ? arr.filter((s) => s && s.url) : [];
+    } catch (e) { return []; }
+  }
+  function storeSaved(list) {
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function isSaved(url) {
+    return loadSaved().some((s) => s.url === url);
+  }
+  function storyMetaForUrl(url) {
+    const it = state.feedItems.find((x) => x.l === url);
+    if (it) return { url, title: it.t || "", site: it.s || siteNameForUrl(url), img: it.th || "", date: it.d || "", tags: it.tags || [] };
+    const sv = loadSaved().find((x) => x.url === url);
+    if (sv) return sv;
+    if (currentStory && currentStory.url === url) return currentStory;
+    return { url, title: "", site: siteNameForUrl(url), img: "", date: "", tags: [] };
+  }
+  function toggleSaved(meta) {
+    if (!meta || !meta.url) return false;
+    const list = loadSaved();
+    const idx = list.findIndex((s) => s.url === meta.url);
+    let nowSaved;
+    if (idx >= 0) { list.splice(idx, 1); nowSaved = false; }
+    else {
+      list.unshift({ url: meta.url, title: meta.title || "", site: meta.site || siteNameForUrl(meta.url), img: meta.img || "", date: meta.date || "", tags: meta.tags || [], savedAt: Date.now() });
+      nowSaved = true;
+    }
+    storeSaved(list);
+    refreshSavedUI();
+    showToast(nowSaved ? "Saved to your stories" : "Removed from Saved");
+    return nowSaved;
+  }
+  function saveBtnHtml(url, cls) {
+    const on = isSaved(url);
+    return '<button class="' + cls + (on ? " is-saved" : "") + '" type="button" data-save="' + esc(url) + '" aria-pressed="' + on + '" aria-label="' + (on ? "Remove from Saved" : "Save story") + '" title="' + (on ? "Saved" : "Save") + '">' + (on ? "&#9733;" : "&#9734;") + "</button>";
+  }
+  function refreshSavedUI() {
+    const n = loadSaved().length;
+    $$("[data-saved-count]").forEach((el) => { el.textContent = String(n); });
+    $$("[data-save]").forEach((b) => {
+      const on = isSaved(b.dataset.save);
+      b.classList.toggle("is-saved", on);
+      b.setAttribute("aria-pressed", String(on));
+      b.setAttribute("aria-label", on ? "Remove from Saved" : "Save story");
+      b.innerHTML = on ? "&#9733;" : "&#9734;";
+    });
+    $$(".save-toggle").forEach((b) => {
+      const on = currentStory ? isSaved(currentStory.url) : false;
+      b.classList.toggle("is-saved", on);
+      b.setAttribute("aria-pressed", String(on));
+      b.innerHTML = on ? "&#9733; Saved" : "&#9734; Save";
+    });
+    const pill = $("#savedPill");
+    if (pill) {
+      pill.classList.toggle("is-on", Boolean(state.feedSavedOnly));
+      pill.setAttribute("aria-pressed", String(Boolean(state.feedSavedOnly)));
+      pill.innerHTML = (state.feedSavedOnly ? "&#9733;" : "&#9734;") + ' Saved (<span data-saved-count>' + n + "</span>)";
+    }
+  }
+
+  function renderSavedFeed() {
+    const list = loadSaved();
+    const q = state.feedQuery;
+    const filtered = list.filter((s) => !q || ((s.title || "") + " " + (s.site || "")).toLowerCase().includes(q));
+    $("#feedStatus").textContent = list.length
+      ? "Saved stories: " + filtered.length + " of " + list.length + " (saved on this device)"
+      : "No saved stories yet. Tap the star on any story to save it here.";
+    $("#feedMoreWrap").hidden = true;
+    if (!filtered.length) {
+      $("#postGrid").innerHTML = '<div class="card loading">' + (list.length ? "No saved stories match this search." : "No saved stories yet. Tap &#9734; on any story card to save it for later. No login needed.") + "</div>";
+      return;
+    }
+    $("#postGrid").innerHTML = filtered.map((s) => {
+      const hasImg = Boolean(s.img);
+      return '<div class="post-wrap">' +
+        '<a class="post" href="' + esc(s.url) + '" data-story="' + esc(s.url) + '" data-site="' + esc(s.site || "") + '" data-title="' + esc(s.title || "") + '" data-img="' + esc(s.img || "") + '" data-date="' + esc(s.date || "") + '" data-tags="' + esc((s.tags || []).join("|")) + '">' +
+          '<div class="pthumb"><img src="' + esc(hasImg ? s.img : "assets/p80-logo.png") + '" class="' + (hasImg ? "" : "logo-fallback") + '" alt="" loading="lazy" onerror="this.src=\'assets/p80-logo.png\';this.classList.add(\'logo-fallback\')"></div>' +
+          '<div class="post-body"><span class="post-site">' + esc(s.site || "O.T.G Network") + "</span><h4>" + esc(s.title || s.url) + '</h4><span class="pd">' + esc(formatDateShort(s.date)) + "</span></div>" +
+        "</a>" + saveBtnHtml(s.url, "save-btn") + "</div>";
+    }).join("");
+  }
+
+  // Wrap rendered story cards with a Save button (runs after each renderFeed)
+  const _renderFeedBase = renderFeed;
+  renderFeed = function () {
+    if (state.feedSavedOnly) { renderSavedFeed(); refreshSavedUI(); return; }
+    _renderFeedBase();
+    $$("#postGrid a.post").forEach((a) => {
+      if (a.parentElement && a.parentElement.classList.contains("post-wrap")) return;
+      const wrap = document.createElement("div");
+      wrap.className = "post-wrap";
+      a.replaceWith(wrap);
+      wrap.appendChild(a);
+      wrap.insertAdjacentHTML("beforeend", saveBtnHtml(a.dataset.story || a.getAttribute("href"), "save-btn"));
+    });
+    refreshSavedUI();
+  };
+
+  function decoratePopular() {
+    $$("#popularGrid a.pop-card").forEach((a) => {
+      if (a.parentElement && a.parentElement.classList.contains("pop-wrap")) return;
+      const wrap = document.createElement("div");
+      wrap.className = "post-wrap pop-wrap";
+      a.replaceWith(wrap);
+      wrap.appendChild(a);
+      wrap.insertAdjacentHTML("beforeend", saveBtnHtml(a.dataset.story || a.getAttribute("href"), "save-btn"));
+    });
+    refreshSavedUI();
+  }
+
+  function initSaved() {
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-save]");
+      if (!b) return;
+      e.preventDefault();
+      e.stopPropagation();
+      toggleSaved(storyMetaForUrl(b.dataset.save));
+      if (state.feedSavedOnly) renderFeed();
+      if (!$("#searchPanel").hidden) runGlobalSearch();
+    }, true);
+
+    const pill = $("#savedPill");
+    if (pill) pill.addEventListener("click", () => {
+      state.feedSavedOnly = !state.feedSavedOnly;
+      state.feedLimit = 18;
+      renderFeed();
+    });
+
+    ["#readerSave", "#readerSaveBottom"].forEach((sel) => {
+      const b = $(sel);
+      if (b) b.addEventListener("click", () => {
+        if (!currentStory) return;
+        const title = $("#readerTitle").textContent.trim();
+        toggleSaved(Object.assign({}, currentStory, { title: currentStory.title || title }));
+      });
+    });
+    refreshSavedUI();
+  }
+
+  // ---------- Deep links ----------
+  function parseRoute() {
+    const rawHash = (location.hash || "").replace(/^#/, "");
+    const lower = rawHash.toLowerCase();
+    const q = new URLSearchParams(location.search || "");
+    const hp = rawHash.includes("=") ? new URLSearchParams(rawHash) : new URLSearchParams();
+    const get = (k) => (hp.has(k) ? hp.get(k) : (q.has(k) ? q.get(k) : null));
+    const route = { tab: "home", story: "", today: "", card: "", live: false };
+    const story = get("story");
+    const today = get("today");
+    const card = get("card");
+    const tab = get("tab");
+    if (story) { route.tab = "story"; route.story = story; }
+    else if (today) { route.tab = "today"; route.today = today; }
+    else if (card) { route.tab = "vault"; route.card = card; }
+    else if (tab) {
+      const t = tab.toLowerCase();
+      route.tab = TABS.some((x) => x.id === t) ? t : (t === "watch" ? "radio" : "home");
+    } else {
+      route.tab = normalizeHash(location.hash);
+    }
+    if (get("live") === "1") route.live = true;
+    if (lower === "story" ) route.tab = "home";
+    return route;
+  }
+
+  function applyTodayParam(md) {
+    const m = /^(\d{1,2})-(\d{1,2})$/.exec(String(md || "").trim());
+    if (!m) return;
+    const mm = Number(m[1]);
+    const dd = Number(m[2]);
+    if (mm < 1 || mm > 12 || dd < 1 || dd > MONTHS[mm - 1].days) return;
+    state.almanacMonth = mm;
+    state.almanacDay = dd;
+    state.almanacCategory = "all";
+    state.almanacShowAll = false;
+    const mp = $("#monthPick");
+    const dp = $("#dayPick");
+    if (mp && dp) {
+      mp.value = String(mm);
+      let opts = "";
+      for (let d = 1; d <= MONTHS[mm - 1].days; d++) opts += '<option value="' + d + '">' + d + "</option>";
+      dp.innerHTML = opts;
+      dp.value = String(dd);
+    }
+  }
+
+  function applyRoute() {
+    const route = parseRoute();
+    if (route.today) applyTodayParam(route.today);
+    pendingCardId = route.card || "";
+    if (route.tab === "story") {
+      const url = route.story;
+      if (!url || !isOtgStoryUrl(url)) {
+        if (url && /^https:\/\//i.test(url)) {
+          switchTab("story", false);
+          const site = siteNameForUrl(url);
+          currentStory = { url, title: "", site, img: "", date: "", tags: [] };
+          $("#readerSite").textContent = site;
+          $("#readerTitle").textContent = "Story";
+          $("#readerMeta").textContent = "";
+          $("#readerHero").hidden = true;
+          setReaderOpenLinks(url, site);
+          renderReaderFallback(url, site, "This link opens on its original site.");
+          return;
+        }
+        switchTab("home", false);
+        return;
+      }
+      if (state.tab !== "story") switchTab("story", false);
+      openStoryFromHashUrl(url);
+    } else {
+      switchTab(route.tab, false);
+    }
+    if (route.live) startLivePlayer();
+    if (pendingCardId) openCardById(pendingCardId);
+  }
+
+  async function openStoryFromHashUrl(url) {
+    if (!state.feedLoaded) {
+      // Make sure the feed is available so deep-linked stories get their title/image
+      try { await loadNetworkFeeds(); } catch (e) {}
+    }
+    if (storyUrlFromHash(location.hash) !== url && new URLSearchParams(location.search).get("story") !== url) return;
+    const known = state.feedItems.find((it) => it.l === url) || loadSaved().find((s) => s.url === url);
+    openStory({
+      url,
+      title: known ? (known.t || known.title || "") : "",
+      site: known ? (known.s || known.site || siteNameForUrl(url)) : siteNameForUrl(url),
+      img: known ? (known.th || known.img || "") : "",
+      date: known ? (known.d || known.date || "") : "",
+      tags: known ? (known.tags || []) : []
+    }, false);
+  }
+
+  // Keep the Today hash in sync so "Share This Day" and the address bar match
+  function syncTodayHash() {
+    if (state.tab !== "today") return;
+    const h = "#today=" + pad2(state.almanacMonth) + "-" + pad2(state.almanacDay);
+    if (location.hash !== h) history.replaceState(null, "", h);
+  }
+
+  // ---------- Card deep links ----------
+  function normCardId(id) {
+    const digits = String(id || "").replace(/\D/g, "");
+    if (!digits) return String(id || "").trim();
+    return String(Number(digits)).padStart(3, "0");
+  }
+
+  async function ensureVaultData() {
+    if (!state.vaultLoaded) await loadVault();
+    if (!sampleCards.length) {
+      try { sampleCards = await fetch("data/sample-cards-26.json").then((r) => r.json()); } catch (e) { sampleCards = []; }
+    }
+    if (!state.cards510.length) {
+      try { state.cards510 = await fetch("data/cards-510.json").then((r) => r.json()); } catch (e) {}
+    }
+  }
+
+  function findSampleCard(id) {
+    const n = normCardId(id);
+    return sampleCards.find((c) => normCardId(c.number) === n || c.folder === id) || null;
+  }
+
+  function openCardModalInfo(card) {
+    const modal = $("#cardModal");
+    $("#modalTitle").textContent = "#" + card.number + " · " + card.subject;
+    $("#modalCard").innerHTML = '<div class="modal-info"><div class="mi-no">#' + esc(card.number) + '</div><div class="mi-name">' + esc(card.subject) + '</div><div class="mi-lane">' + esc(card.lane || "O.T.G Archives") + '</div><p class="muted small" style="margin-top:.6rem">From the 510-card O.T.G Archives Card Vault.</p></div>';
+    $("#modalFlip").hidden = true;
+    modal.hidden = false;
+  }
+
+  async function openCardById(id, push) {
+    await ensureVaultData();
+    const n = normCardId(id);
+    const sample = findSampleCard(id);
+    const cat = state.cards510.find((c) => normCardId(c.number) === n);
+    if (!sample && !cat) { showToast("Card not found in the Vault"); return; }
+    if (sample) { $("#modalFlip").hidden = false; openCardModal(sample); currentModalCard = { id: n, name: sample.name }; }
+    else { openCardModalInfo(cat); currentModalCard = { id: n, name: cat.subject }; }
+    if (push) history.replaceState(null, "", "#card=" + encodeURIComponent(n));
+  }
+
+  const _openCardModalBase = openCardModal;
+  openCardModal = function (card) {
+    $("#modalFlip").hidden = false;
+    _openCardModalBase(card);
+    currentModalCard = { id: normCardId(card.number), name: card.name };
+  };
+
+  function initCardDeepLinks() {
+    // Checklist rows open the card (checkbox still toggles owned)
+    $("#checklist").addEventListener("click", (e) => {
+      if (e.target.closest("input")) return;
+      const label = e.target.closest(".ck");
+      if (!label) return;
+      const inp = label.querySelector("input[data-card]");
+      if (!inp) return;
+      e.preventDefault();
+      openCardById(inp.dataset.card, true);
+    });
+    $("#cardModal").addEventListener("click", (e) => {
+      if (e.target.hasAttribute("data-close") && /^#card=/.test(location.hash)) {
+        history.replaceState(null, "", "#vault");
+      }
+    });
+    $("#modalShare").addEventListener("click", () => {
+      if (!currentModalCard) return;
+      shareLink(
+        "#" + currentModalCard.id + " " + currentModalCard.name + " | O.T.G Archives Card Vault",
+        currentModalCard.name + " — O.T.G Archives Card Vault on The O.T.G Network App",
+        appLink("card=" + encodeURIComponent(currentModalCard.id))
+      );
+    });
+  }
+
+  // ---------- Share buttons ----------
+  function initShareButtons() {
+    const shareStory = () => {
+      if (!currentStory) return;
+      const title = ($("#readerTitle").textContent || currentStory.title || "O.T.G Network story").trim();
+      shareLink(title, title + " — via The O.T.G Network App", appLink("story=" + encodeURIComponent(currentStory.url)));
+    };
+    ["#readerShare", "#readerShareBottom"].forEach((sel) => { const b = $(sel); if (b) b.addEventListener("click", shareStory); });
+    const ts = $("#todayShare");
+    if (ts) ts.addEventListener("click", () => {
+      const md = pad2(state.almanacMonth) + "-" + pad2(state.almanacDay);
+      const label = MONTHS[state.almanacMonth - 1].name + " " + state.almanacDay;
+      shareLink("Today in O.T.G History · " + label, "Today in O.T.G History for " + label + " — The O.T.G Perpetual Almanac", appLink("today=" + md));
+    });
+  }
+
+  // Track the story currently open in the reader
+  const _openStoryBase = openStory;
+  openStory = async function (meta, push) {
+    if (isOtgStoryUrl(meta.url)) {
+      currentStory = { url: meta.url, title: meta.title || "", site: meta.site || siteNameForUrl(meta.url), img: meta.img || "", date: meta.date || "", tags: meta.tags || [] };
+      refreshSavedUI();
+    }
+    return _openStoryBase(meta, push);
+  };
+
+  // ---------- Global search ----------
+  let searchScope = "all";
+  let searchSeq = 0;
+
+  async function ensureCards() {
+    if (state.cards510.length) return state.cards510;
+    try { state.cards510 = await fetch("data/cards-510.json").then((r) => r.json()); } catch (e) {}
+    return state.cards510;
+  }
+  async function ensureAlmanacIndex() {
+    if (state.almanacSearchIndex) return state.almanacSearchIndex;
+    try {
+      const res = await fetch("data/almanac/search-index.json");
+      if (res.ok) state.almanacSearchIndex = await res.json();
+    } catch (e) {}
+    return state.almanacSearchIndex || {};
+  }
+
+  function openSearch(scope) {
+    const panel = $("#searchPanel");
+    panel.hidden = false;
+    document.body.classList.add("no-scroll");
+    if (scope) setSearchScope(scope);
+    const inp = $("#globalSearch");
+    setTimeout(() => inp.focus(), 30);
+    if (!state.feedLoaded) loadNetworkFeeds().then(() => runGlobalSearch()).catch(() => {});
+    ensureCards();
+    ensureAlmanacIndex();
+    runGlobalSearch();
+  }
+  function closeSearch() {
+    $("#searchPanel").hidden = true;
+    document.body.classList.remove("no-scroll");
+  }
+  function setSearchScope(scope) {
+    searchScope = scope;
+    $$("[data-scope]").forEach((b) => {
+      const on = b.dataset.scope === scope;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+  }
+
+  function storyResultHtml(s) {
+    const url = s.url || s.l;
+    const img = s.img || s.th || "";
+    return '<div class="gr-item" role="button" tabindex="0" data-gr-story="' + esc(url) + '" data-title="' + esc(s.title || s.t || "") + '" data-site="' + esc(s.site || s.s || "") + '" data-img="' + esc(img) + '" data-date="' + esc(s.date || s.d || "") + '">' +
+      '<span class="gr-thumb"><img src="' + esc(img || "assets/p80-logo.png") + '" alt="" loading="lazy" onerror="this.src=\'assets/p80-logo.png\'"></span>' +
+      '<span class="gr-text"><strong>' + esc(s.title || s.t || url) + "</strong><span>" + esc(s.site || s.s || siteNameForUrl(url)) + (formatDateShort(s.date || s.d) ? " · " + esc(formatDateShort(s.date || s.d)) : "") + "</span></span>" +
+      saveBtnHtml(url, "gr-save") + "</div>";
+  }
+
+  async function runGlobalSearch() {
+    const seq = ++searchSeq;
+    const q = ($("#globalSearch").value || "").trim().toLowerCase();
+    const out = $("#globalResults");
+    const status = $("#globalSearchStatus");
+
+    if (searchScope === "saved") {
+      const list = loadSaved().filter((s) => !q || ((s.title || "") + " " + (s.site || "")).toLowerCase().includes(q));
+      status.textContent = list.length ? list.length + " saved " + (list.length === 1 ? "story" : "stories") : "No saved stories yet. Tap ☆ on any story to save it.";
+      out.innerHTML = list.length ? '<div class="gr-group"><h3>Saved Stories</h3>' + list.map(storyResultHtml).join("") + "</div>" : '<div class="gr-empty">Nothing saved yet.</div>';
+      return;
+    }
+    if (q.length < 2) {
+      status.textContent = "Type at least 2 letters to search all 18 blogs, 366 days of history, and 510 cards.";
+      out.innerHTML = "";
+      return;
+    }
+    const terms = q.split(/\s+/).filter(Boolean);
+    const match = (hay) => { const h = hay.toLowerCase(); return terms.every((t) => h.includes(t)); };
+    let html = "";
+    let counts = [];
+
+    if (searchScope === "all" || searchScope === "stories") {
+      const saved = loadSaved();
+      const pool = state.feedItems.slice();
+      saved.forEach((s) => { if (!pool.some((it) => it.l === s.url)) pool.push({ l: s.url, t: s.title, s: s.site, th: s.img, d: s.date, tags: s.tags }); });
+      const hits = pool.filter((it) => match((it.t || "") + " " + (it.s || "") + " " + (it.tags || []).join(" "))).slice(0, searchScope === "stories" ? 40 : 12);
+      counts.push(hits.length + " stories");
+      if (hits.length) html += '<div class="gr-group"><h3>Stories</h3>' + hits.map(storyResultHtml).join("") + "</div>";
+    }
+    if (searchScope === "all" || searchScope === "today") {
+      const idx = await ensureAlmanacIndex();
+      if (seq !== searchSeq) return;
+      const hits = [];
+      for (const [md, entries] of Object.entries(idx)) {
+        const matched = (entries || []).filter((s) => match(String(s)));
+        if (matched.length) hits.push({ md, matched });
+        if (hits.length >= (searchScope === "today" ? 40 : 10)) break;
+      }
+      counts.push(hits.length + " history days");
+      if (hits.length) {
+        html += '<div class="gr-group"><h3>Today in O.T.G History</h3>' + hits.map((h) => {
+          const [mm, dd] = h.md.split("-").map(Number);
+          const label = MONTHS[mm - 1].name + " " + dd;
+          return '<button class="gr-item" type="button" data-gr-today="' + esc(h.md) + '"><span class="gr-thumb gr-badge">' + esc(MONTHS[mm - 1].name.slice(0, 3)) + " " + dd + '</span><span class="gr-text"><strong>' + esc(label) + "</strong><span>" + esc(h.matched.slice(0, 3).join(" · ")) + '</span></span><span class="gr-go">&rarr;</span></button>';
+        }).join("") + "</div>";
+      }
+    }
+    if (searchScope === "all" || searchScope === "cards") {
+      const cards = await ensureCards();
+      if (seq !== searchSeq) return;
+      const hits = cards.filter((c) => match(c.number + " " + c.subject + " " + (c.lane || ""))).slice(0, searchScope === "cards" ? 60 : 12);
+      counts.push(hits.length + " cards");
+      if (hits.length) {
+        html += '<div class="gr-group"><h3>O.T.G Archives Card Vault</h3>' + hits.map((c) =>
+          '<button class="gr-item" type="button" data-gr-card="' + esc(c.number) + '"><span class="gr-thumb gr-badge">#' + esc(c.number) + '</span><span class="gr-text"><strong>' + esc(c.subject) + "</strong><span>" + esc(c.lane || "O.T.G Archives") + '</span></span><span class="gr-go">&rarr;</span></button>'
+        ).join("") + "</div>";
+      }
+    }
+    if (seq !== searchSeq) return;
+    status.textContent = html ? "Results: " + counts.join(" · ") : "No matches for “" + q + "”.";
+    out.innerHTML = html || '<div class="gr-empty">No matches. Try an artist, album, film, or card number.</div>';
+  }
+
+  function initGlobalSearch() {
+    $$(".search-trigger").forEach((b) => b.addEventListener("click", () => openSearch()));
+    const hs = $("#homeSearchBtn");
+    if (hs) hs.addEventListener("click", () => openSearch());
+    const panel = $("#searchPanel");
+    $("#globalSearch").addEventListener("input", () => runGlobalSearch());
+    panel.addEventListener("click", (e) => {
+      if (e.target.closest("[data-search-close]")) { closeSearch(); return; }
+      const sc = e.target.closest("[data-scope]");
+      if (sc) { setSearchScope(sc.dataset.scope); runGlobalSearch(); return; }
+      if (e.target.closest("[data-save]")) return;
+      const st = e.target.closest("[data-gr-story]");
+      if (st) {
+        closeSearch();
+        const url = st.dataset.grStory;
+        if (!isOtgStoryUrl(url)) { window.open(url, "_blank", "noopener"); return; }
+        openStory({ url, title: st.dataset.title || "", site: st.dataset.site || "", img: st.dataset.img || "", date: st.dataset.date || "", tags: [] }, true);
+        return;
+      }
+      const td = e.target.closest("[data-gr-today]");
+      if (td) {
+        closeSearch();
+        applyTodayParam(td.dataset.grToday);
+        history.pushState(null, "", "#today=" + td.dataset.grToday);
+        switchTab("today", false);
+        return;
+      }
+      const cd = e.target.closest("[data-gr-card]");
+      if (cd) {
+        closeSearch();
+        switchTab("vault", false);
+        openCardById(cd.dataset.grCard, true);
+      }
+    });
+    panel.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        const st = e.target.closest("[data-gr-story]");
+        if (st) st.click();
+      }
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) closeSearch(); });
+  }
+
+  // ---------- Live mini-player ----------
+  const liveState = { src: "p80", open: false, collapsed: false, clipIndex: 0 };
+
+  function liveSourceInfo(src) {
+    if (src === "clips") {
+      const v = allVideos[liveState.clipIndex % Math.max(allVideos.length, 1)] || FALLBACK_VIDEOS[0];
+      return {
+        embed: "https://www.youtube.com/embed/" + v.id + "?autoplay=1&rel=0",
+        title: "Latest Clips · " + v.title,
+        yt: "https://www.youtube.com/watch?v=" + v.id
+      };
+    }
+    const ch = LIVE_CHANNELS[src] || LIVE_CHANNELS.p80;
+    return {
+      embed: "https://www.youtube.com/embed/live_stream?channel=" + ch.id + "&autoplay=1&rel=0",
+      title: "O.T.G Radio · " + ch.name + " Live",
+      yt: "https://www.youtube.com/channel/" + ch.id + "/live"
+    };
+  }
+
+  function updatePlayerSpace() {
+    const mp = $("#miniPlayer");
+    const h = mp.hidden ? 0 : mp.offsetHeight + 8;
+    document.documentElement.style.setProperty("--player-space", h + "px");
+    document.body.classList.toggle("player-open", !mp.hidden);
+  }
+
+  function setLiveSource(src, force) {
+    if (!LIVE_CHANNELS[src] && src !== "clips") src = "p80";
+    const frame = $("#mpFrame");
+    if (liveState.src === src && frame.getAttribute("src") && !force) return;
+    liveState.src = src;
+    const info = liveSourceInfo(src);
+    frame.src = info.embed;
+    $("#mpTitle").textContent = info.title;
+    $("#mpYtLink").href = info.yt;
+    $$("[data-live-src]").forEach((b) => {
+      const on = b.dataset.liveSrc === src;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+  }
+
+  function startLivePlayer(src) {
+    const mp = $("#miniPlayer");
+    mp.hidden = false;
+    liveState.open = true;
+    if (src) setLiveSource(src);
+    else if (!$("#mpFrame").getAttribute("src")) setLiveSource(liveState.src, true);
+    $$(".onair-bar").forEach((b) => b.classList.add("is-playing"));
+    $$("[data-live-start] .onair-cta").forEach((c) => { c.innerHTML = "&#9835; Playing"; });
+    requestAnimationFrame(updatePlayerSpace);
+  }
+
+  function closeLivePlayer() {
+    const mp = $("#miniPlayer");
+    mp.hidden = true;
+    liveState.open = false;
+    $("#mpFrame").removeAttribute("src");
+    $$(".onair-bar").forEach((b) => b.classList.remove("is-playing"));
+    $$("[data-live-start] .onair-cta").forEach((c) => { c.innerHTML = "&#9654; Play Live"; });
+    updatePlayerSpace();
+  }
+
+  function initLivePlayer() {
+    $$("[data-live-start]").forEach((b) => b.addEventListener("click", () => {
+      if (liveState.open) {
+        // Already playing: bring the video view back
+        if (liveState.collapsed) $("#mpCollapse").click();
+        $("#miniPlayer").scrollIntoView?.({ block: "nearest" });
+        return;
+      }
+      startLivePlayer();
+    }));
+    $$("[data-live-src]").forEach((b) => b.addEventListener("click", () => {
+      if (b.dataset.liveSrc === "clips" && liveState.src === "clips") {
+        liveState.clipIndex = (liveState.clipIndex + 1) % Math.max(allVideos.length, 1);
+        setLiveSource("clips", true);
+        return;
+      }
+      setLiveSource(b.dataset.liveSrc);
+    }));
+    $("#mpCollapse").addEventListener("click", () => {
+      liveState.collapsed = !liveState.collapsed;
+      $("#miniPlayer").classList.toggle("collapsed", liveState.collapsed);
+      const btn = $("#mpCollapse");
+      btn.innerHTML = liveState.collapsed ? "&#9652;" : "&#9662;";
+      btn.setAttribute("aria-expanded", String(!liveState.collapsed));
+      btn.setAttribute("aria-label", liveState.collapsed ? "Expand video" : "Collapse video");
+      requestAnimationFrame(updatePlayerSpace);
+    });
+    $("#mpClose").addEventListener("click", closeLivePlayer);
+    window.addEventListener("resize", () => { if (liveState.open) updatePlayerSpace(); });
+    // Pull real channel IDs from videos.json when present
+    fetch("data/videos.json").then((r) => r.ok ? r.json() : null).then((p) => {
+      if (p && Array.isArray(p.channels)) {
+        p.channels.forEach((c) => { if (LIVE_CHANNELS[c.key] && c.id) LIVE_CHANNELS[c.key].id = c.id; });
+      }
+    }).catch(() => {});
+  }
+
+  // Explore panel shortcuts
+  function initExploreExtras() {
+    const grid = $("#exploreApp");
+    if (!grid) return;
+    grid.insertAdjacentHTML("beforeend",
+      '<button class="explore-item" type="button" data-explore-search><strong>Search Everything</strong><span>Stories, Today in History &amp; Card Vault</span></button>' +
+      '<button class="explore-item" type="button" data-explore-saved><strong>&#9734; Saved Stories (<span data-saved-count>0</span>)</strong><span>Your bookmarked stories on this device</span></button>' +
+      '<button class="explore-item" type="button" data-explore-live><strong>ON AIR · O.T.G Radio</strong><span>Play the live stream in the mini-player</span></button>');
+    grid.addEventListener("click", (e) => {
+      const closeExplore = () => { $("#explorePanel").hidden = true; document.body.classList.remove("no-scroll"); };
+      if (e.target.closest("[data-explore-search]")) { closeExplore(); openSearch(); }
+      else if (e.target.closest("[data-explore-saved]")) {
+        closeExplore();
+        state.feedSavedOnly = true;
+        switchTab("home", true);
+        renderFeed();
+        $("#postGrid").scrollIntoView({ block: "start" });
+      } else if (e.target.closest("[data-explore-live]")) { closeExplore(); startLivePlayer(); }
+    });
+    refreshSavedUI();
+  }
+
   // Boot
   initTheme();
   buildNav();
@@ -1262,10 +1956,16 @@
   initStoryReader();
   initExplore();
   initPWA();
+  initSaved();
+  initShareButtons();
+  initCardDeepLinks();
+  initGlobalSearch();
+  initLivePlayer();
+  initExploreExtras();
 
   window.addEventListener("hashchange", () => {
-    switchTab(normalizeHash(location.hash), false);
+    applyRoute();
   });
 
-  switchTab(normalizeHash(location.hash), false);
+  applyRoute();
 })();

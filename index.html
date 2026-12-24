@@ -13,10 +13,10 @@
 <meta name="apple-mobile-web-app-title" content="O.T.G Network">
 <meta property="og:title" content="The O.T.G Network App">
 <meta property="og:description" content="Live stories across all 18 O.T.G Network blogs, Today in O.T.G History, O.T.G Radio, the O.T.G Archives Card Vault, and the 2027 Blueprint Library.">
-<meta property="og:image" content="https://app.theotgnetwork.com/assets/icon-512.png">
-<meta property="og:image:width" content="512">
-<meta property="og:image:height" content="512">
-<meta property="og:image:alt" content="The O.T.G Network App icon">
+<meta property="og:image" content="https://app.theotgnetwork.com/assets/og-preview-1200x630.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The O.T.G Network App — 18 Blogs, Today in O.T.G History, O.T.G Radio, Card Vault, 2027 Library">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -40,9 +40,9 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="The O.T.G Network">
 <meta property="og:url" content="https://app.theotgnetwork.com/">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="The O.T.G Network App">
-<meta name="twitter:image" content="https://app.theotgnetwork.com/assets/icon-512.png">
+<meta name="twitter:image" content="https://app.theotgnetwork.com/assets/og-preview-1200x630.jpg">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -122,6 +122,9 @@
     <span class="brand-text"><strong>The O.T.G Network</strong><small>P80 · Over Time Grind</small></span>
   </a>
   <nav class="side-nav" id="sideNav"></nav>
+  <button class="btn btn-outline btn-block search-trigger" type="button" aria-haspopup="dialog" aria-controls="searchPanel">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg> Search Everything
+  </button>
   <button class="btn btn-outline btn-block explore-trigger" type="button" aria-haspopup="dialog" aria-controls="explorePanel">
     <span aria-hidden="true">&#9776;</span> Explore Everything
   </button>
@@ -142,6 +145,9 @@
       <span>O.T.G Network</span>
     </a>
     <div class="topbar-actions">
+      <button class="btn btn-outline btn-sm search-trigger" type="button" aria-haspopup="dialog" aria-controls="searchPanel" aria-label="Search stories, Today in O.T.G History, and the Card Vault">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span class="search-label">Search</span>
+      </button>
       <button class="btn btn-outline btn-sm explore-trigger" type="button" aria-haspopup="dialog" aria-controls="explorePanel" aria-label="Explore everything in the O.T.G Network">
         <span aria-hidden="true">&#9776;</span> Explore
       </button>
@@ -185,6 +191,14 @@
         </div>
       </div>
 
+      <div class="onair-bar">
+        <button class="onair-main" type="button" data-live-start aria-controls="miniPlayer">
+          <span class="onair-dot" aria-hidden="true"></span>
+          <span class="onair-copy"><strong>ON AIR · O.T.G Radio</strong><small>Paris Eighty &amp; Supply The Work live streams. Keeps playing while you browse.</small></span>
+          <span class="onair-cta">&#9654; Play Live</span>
+        </button>
+      </div>
+
       <div id="popularSection" hidden>
         <div class="section-head">
           <div>
@@ -209,6 +223,10 @@
           <input type="search" id="feedSearch" placeholder="Search stories across all 18 O.T.G blogs…" autocomplete="off">
         </div>
         <div class="site-pills" id="sitePills" role="tablist" aria-label="Filter by O.T.G Network site"></div>
+        <div class="saved-row">
+          <button class="site-pill saved-pill" type="button" id="savedPill" aria-pressed="false">&#9734; Saved (<span data-saved-count>0</span>)</button>
+          <button class="site-pill" type="button" id="homeSearchBtn">Search Everything</button>
+        </div>
       </div>
 
       <div class="feed-meta">
@@ -220,6 +238,16 @@
       <div class="center-action" id="feedMoreWrap" hidden>
         <button class="btn btn-outline" id="feedMoreBtn" type="button">Load More Stories</button>
       </div>
+
+      <aside class="briefing-card" aria-label="Get the Daily O.T.G Briefing">
+        <img src="assets/p80-logo.png" alt="" width="64" height="64" loading="lazy">
+        <div class="briefing-copy">
+          <p class="eyebrow">O.T.G News on Substack</p>
+          <h3>Get the Daily O.T.G Briefing</h3>
+          <p class="muted">Today in O.T.G History, top stories from all 18 O.T.G Network blogs, and new drops delivered straight to your inbox.</p>
+        </div>
+        <a class="btn btn-gold" href="https://brotherotg.substack.com/subscribe" target="_blank" rel="noopener">Subscribe Free on Substack &rarr;</a>
+      </aside>
 
       <div class="hub-strip">
         <a class="card hub-card" href="https://www.theotgnetwork.com/p/the-otg-wiki.html" target="_blank" rel="noopener">
@@ -255,7 +283,10 @@
           <p class="eyebrow">The O.T.G Perpetual Almanac (2027)</p>
           <h2>Today in O.T.G History</h2>
         </div>
-        <a class="btn btn-gold btn-sm" href="https://charlesparismusic.gumroad.com/l/zdqvkb" target="_blank" rel="noopener">Get the 2027 Almanac &rarr;</a>
+        <div class="head-actions">
+          <button class="btn btn-outline btn-sm" type="button" id="todayShare">&#8599; Share This Day</button>
+          <a class="btn btn-gold btn-sm" href="https://charlesparismusic.gumroad.com/l/zdqvkb" target="_blank" rel="noopener">Get the 2027 Almanac &rarr;</a>
+        </div>
       </div>
 
       <div class="card controls">
@@ -354,6 +385,15 @@
           <h2>Watch &amp; O.T.G Radio</h2>
         </div>
         <a class="btn btn-gold btn-sm" href="https://www.theotgnetwork.com/p/the-otg-radio.html" target="_blank" rel="noopener">Open O.T.G Radio &rarr;</a>
+      </div>
+
+
+      <div class="onair-bar">
+        <button class="onair-main" type="button" data-live-start aria-controls="miniPlayer">
+          <span class="onair-dot" aria-hidden="true"></span>
+          <span class="onair-copy"><strong>ON AIR · O.T.G Radio</strong><small>Paris Eighty &amp; Supply The Work live streams. Keeps playing while you browse.</small></span>
+          <span class="onair-cta">&#9654; Play Live</span>
+        </button>
       </div>
 
       <div class="watch-grid">
@@ -460,7 +500,11 @@
     <section class="tab reader" id="tab-story" data-title="Story" hidden>
       <div class="reader-bar">
         <button class="btn btn-outline btn-sm" id="readerBack" type="button">&larr; Back to Stories</button>
-        <a class="btn btn-gold btn-sm" id="readerOpenTop" href="https://www.theotgnetwork.com" target="_blank" rel="noopener">Open on Blog &#8599;</a>
+        <div class="reader-tools">
+          <button class="btn btn-outline btn-sm save-toggle" type="button" id="readerSave" aria-pressed="false">&#9734; Save</button>
+          <button class="btn btn-outline btn-sm" type="button" id="readerShare">&#8599; Share</button>
+          <a class="btn btn-gold btn-sm" id="readerOpenTop" href="https://www.theotgnetwork.com" target="_blank" rel="noopener">Open on Blog &#8599;</a>
+        </div>
       </div>
       <article class="reader-article card">
         <p class="eyebrow" id="readerSite">O.T.G Network</p>
@@ -471,8 +515,20 @@
         <div class="reader-tags" id="readerTags"></div>
         <div class="reader-actions">
           <a class="btn btn-gold" id="readerOpen" href="https://www.theotgnetwork.com" target="_blank" rel="noopener">Open on Blog &#8599;</a>
+          <button class="btn btn-outline save-toggle" type="button" id="readerSaveBottom" aria-pressed="false">&#9734; Save</button>
+          <button class="btn btn-outline" type="button" id="readerShareBottom">&#8599; Share</button>
           <button class="btn btn-outline" id="readerBackBottom" type="button">&larr; Back to Stories</button>
         </div>
+
+      <aside class="briefing-card" aria-label="Get the Daily O.T.G Briefing">
+        <img src="assets/p80-logo.png" alt="" width="64" height="64" loading="lazy">
+        <div class="briefing-copy">
+          <p class="eyebrow">O.T.G News on Substack</p>
+          <h3>Get the Daily O.T.G Briefing</h3>
+          <p class="muted">Today in O.T.G History, top stories from all 18 O.T.G Network blogs, and new drops delivered straight to your inbox.</p>
+        </div>
+        <a class="btn btn-gold" href="https://brotherotg.substack.com/subscribe" target="_blank" rel="noopener">Subscribe Free on Substack &rarr;</a>
+      </aside>
       </article>
     </section>
   </main>
@@ -493,6 +549,7 @@
     <div class="modal-card" id="modalCard"></div>
     <div class="modal-actions">
       <button class="btn btn-outline" type="button" id="modalFlip">Flip Card</button>
+      <button class="btn btn-outline" type="button" id="modalShare">&#8599; Share</button>
       <button class="btn btn-outline" type="button" data-close>Close</button>
     </div>
   </div>
@@ -528,6 +585,54 @@
     <div class="explore-grid" id="exploreBlogs"></div>
   </div>
 </div>
+
+<!-- Global Search panel -->
+<div class="search-panel-wrap" id="searchPanel" hidden role="dialog" aria-modal="true" aria-labelledby="searchPanelTitle">
+  <div class="search-panel-backdrop" data-search-close></div>
+  <div class="search-panel">
+    <div class="search-panel-head">
+      <h2 id="searchPanelTitle">Search The O.T.G Network</h2>
+      <button class="icon-btn" type="button" data-search-close aria-label="Close search">&times;</button>
+    </div>
+    <label class="sr-only" for="globalSearch">Search stories, Today in O.T.G History, and the Card Vault</label>
+    <input type="search" id="globalSearch" placeholder="Search stories, history, artists, cards…" autocomplete="off" enterkeyhint="search">
+    <div class="search-scopes" role="group" aria-label="Search scope">
+      <button class="site-pill active" type="button" data-scope="all" aria-pressed="true">All</button>
+      <button class="site-pill" type="button" data-scope="stories" aria-pressed="false">Stories</button>
+      <button class="site-pill" type="button" data-scope="today" aria-pressed="false">Today in History</button>
+      <button class="site-pill" type="button" data-scope="cards" aria-pressed="false">Card Vault</button>
+      <button class="site-pill saved-pill" type="button" data-scope="saved" aria-pressed="false">&#9734; Saved (<span data-saved-count>0</span>)</button>
+    </div>
+    <p class="muted small" id="globalSearchStatus" aria-live="polite">Type at least 2 letters to search all 18 blogs, 366 days of history, and 510 cards.</p>
+    <div class="global-results" id="globalResults"></div>
+  </div>
+</div>
+
+<!-- Sticky live mini-player (lives outside tab panels so tab switches never reload it) -->
+<aside class="mini-player" id="miniPlayer" hidden aria-label="O.T.G Radio live mini-player">
+  <div class="mp-head">
+    <span class="mp-live"><span class="onair-dot" aria-hidden="true"></span> ON AIR</span>
+    <span class="mp-title" id="mpTitle">O.T.G Radio · Paris Eighty Live</span>
+    <div class="mp-head-actions">
+      <button class="mp-icon" type="button" id="mpCollapse" aria-label="Collapse video" aria-expanded="true">&#9662;</button>
+      <button class="mp-icon" type="button" id="mpClose" aria-label="Close live player">&times;</button>
+    </div>
+  </div>
+  <div class="mp-video" id="mpVideo">
+    <iframe id="mpFrame" title="O.T.G Radio live stream" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  </div>
+  <div class="mp-sources" role="group" aria-label="Choose live source">
+    <button class="mp-src active" type="button" data-live-src="p80" aria-pressed="true">Paris Eighty Live</button>
+    <button class="mp-src" type="button" data-live-src="stw" aria-pressed="false">Supply The Work Live</button>
+    <button class="mp-src" type="button" data-live-src="clips" aria-pressed="false">Latest Clips</button>
+  </div>
+  <div class="mp-foot">
+    <a class="mp-link" id="mpYtLink" href="https://www.youtube.com/channel/UCz4GDiCOWci-3ihX5ZyiXlA/live" target="_blank" rel="noopener">Watch on YouTube &#8599;</a>
+    <span class="mp-hint">Stream not live? Tap Latest Clips.</span>
+  </div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="js/app.js" defer></script>
 </body>
