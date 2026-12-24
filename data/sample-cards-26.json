@@ -1,0 +1,210 @@
+[
+ {
+  "number": "001",
+  "name": "Snoop Dogg",
+  "folder": "001-Snoop-Dogg",
+  "front": "assets/cards/001-Snoop-Dogg/front.jpg",
+  "back": "assets/cards/001-Snoop-Dogg/back.jpg",
+  "lane": "Hip-Hop"
+ },
+ {
+  "number": "002",
+  "name": "Tupac Shakur",
+  "folder": "002-Tupac-Shakur",
+  "front": "assets/cards/002-Tupac-Shakur/front.jpg",
+  "back": "assets/cards/002-Tupac-Shakur/back.jpg",
+  "lane": "Hip-Hop"
+ },
+ {
+  "number": "003",
+  "name": "The Notorious B.I.G",
+  "folder": "003-The-Notorious-B.I.G",
+  "front": "assets/cards/003-The-Notorious-B.I.G/front.jpg",
+  "back": "assets/cards/003-The-Notorious-B.I.G/back.jpg",
+  "lane": "Hip-Hop"
+ },
+ {
+  "number": "004",
+  "name": "Nas",
+  "folder": "004-Nas",
+  "front": "assets/cards/004-Nas/front.jpg",
+  "back": "assets/cards/004-Nas/back.jpg",
+  "lane": "Hip-Hop"
+ },
+ {
+  "number": "005",
+  "name": "Jay-Z",
+  "folder": "005-Jay-Z",
+  "front": "assets/cards/005-Jay-Z/front.jpg",
+  "back": "assets/cards/005-Jay-Z/back.jpg",
+  "lane": "Hip-Hop"
+ },
+ {
+  "number": "006",
+  "name": "Common",
+  "folder": "006-Common",
+  "front": "assets/cards/006-Common/front.jpg",
+  "back": "assets/cards/006-Common/back.jpg",
+  "lane": "Hip-Hop"
+ },
+ {
+  "number": "390",
+  "name": "Beyonce",
+  "folder": "390-Beyonce",
+  "front": "assets/cards/390-Beyonce/front.jpg",
+  "back": "assets/cards/390-Beyonce/back.jpg",
+  "lane": "R&B & Soul"
+ },
+ {
+  "number": "391",
+  "name": "Mariah Carey",
+  "folder": "391-Mariah-Carey",
+  "front": "assets/cards/391-Mariah-Carey/front.jpg",
+  "back": "assets/cards/391-Mariah-Carey/back.jpg",
+  "lane": "R&B & Soul"
+ },
+ {
+  "number": "392",
+  "name": "David Ruffin",
+  "folder": "392-David-Ruffin",
+  "front": "assets/cards/392-David-Ruffin/front.jpg",
+  "back": "assets/cards/392-David-Ruffin/back.jpg",
+  "lane": "R&B & Soul"
+ },
+ {
+  "number": "393",
+  "name": "Lionel Richie",
+  "folder": "393-Lionel-Richie",
+  "front": "assets/cards/393-Lionel-Richie/front.jpg",
+  "back": "assets/cards/393-Lionel-Richie/back.jpg",
+  "lane": "R&B & Soul"
+ },
+ {
+  "number": "394",
+  "name": "Frank Ocean",
+  "folder": "394-Frank-Ocean",
+  "front": "assets/cards/394-Frank-Ocean/front.jpg",
+  "back": "assets/cards/394-Frank-Ocean/back.jpg",
+  "lane": "R&B & Soul"
+ },
+ {
+  "number": "395",
+  "name": "Aaliyah",
+  "folder": "395-Aaliyah",
+  "front": "assets/cards/395-Aaliyah/front.jpg",
+  "back": "assets/cards/395-Aaliyah/back.jpg",
+  "lane": "R&B & Soul"
+ },
+ {
+  "number": "396",
+  "name": "Brian McKnight",
+  "folder": "396-Brian-McKnight",
+  "front": "assets/cards/396-Brian-McKnight/front.jpg",
+  "back": "assets/cards/396-Brian-McKnight/back.jpg",
+  "lane": "R&B & Soul"
+ },
+ {
+  "number": "397",
+  "name": "Phyllis Hyman",
+  "folder": "397-Phyllis-Hyman",
+  "front": "assets/cards/397-Phyllis-Hyman/front.jpg",
+  "back": "assets/cards/397-Phyllis-Hyman/back.jpg",
+  "lane": "R&B & Soul"
+ },
+ {
+  "number": "398",
+  "name": "Stephanie Mills",
+  "folder": "398-Stephanie-Mills",
+  "front": "assets/cards/398-Stephanie-Mills/front.jpg",
+  "back": "assets/cards/398-Stephanie-Mills/back.jpg",
+  "lane": "R&B & Soul"
+ },
+ {
+  "number": "399",
+  "name": "Mary Wells",
+  "folder": "399-Mary-Wells",
+  "front": "assets/cards/399-Mary-Wells/front.jpg",
+  "back": "assets/cards/399-Mary-Wells/back.jpg",
+  "lane": "R&B & Soul"
+ },
+ {
+  "number": "400",
+  "name": "Eddie Kendricks",
+  "folder": "400-Eddie-Kendricks",
+  "front": "assets/cards/400-Eddie-Kendricks/front.jpg",
+  "back": "assets/cards/400-Eddie-Kendricks/back.jpg",
+  "lane": "R&B & Soul"
+ },
+ {
+  "number": "401",
+  "name": "Dennis Edwards",
+  "folder": "401-Dennis-Edwards",
+  "front": "assets/cards/401-Dennis-Edwards/front.jpg",
+  "back": "assets/cards/401-Dennis-Edwards/back.jpg",
+  "lane": "R&B & Soul"
+ },
+ {
+  "number": "402",
+  "name": "Philip Bailey",
+  "folder": "402-Philip-Bailey",
+  "front": "assets/cards/402-Philip-Bailey/front.jpg",
+  "back": "assets/cards/402-Philip-Bailey/back.jpg",
+  "lane": "R&B & Soul"
+ },
+ {
+  "number": "403",
+  "name": "Keith Sweat",
+  "folder": "403-Keith-Sweat",
+  "front": "assets/cards/403-Keith-Sweat/front.jpg",
+  "back": "assets/cards/403-Keith-Sweat/back.jpg",
+  "lane": "R&B & Soul"
+ },
+ {
+  "number": "404",
+  "name": "Tevin Campbell",
+  "folder": "404-Tevin-Campbell",
+  "front": "assets/cards/404-Tevin-Campbell/front.jpg",
+  "back": "assets/cards/404-Tevin-Campbell/back.jpg",
+  "lane": "R&B & Soul"
+ },
+ {
+  "number": "405",
+  "name": "Ruth Brown",
+  "folder": "405-Ruth-Brown",
+  "front": "assets/cards/405-Ruth-Brown/front.jpg",
+  "back": "assets/cards/405-Ruth-Brown/back.jpg",
+  "lane": "R&B & Soul"
+ },
+ {
+  "number": "406",
+  "name": "Millie Jackson",
+  "folder": "406-Millie-Jackson",
+  "front": "assets/cards/406-Millie-Jackson/front.jpg",
+  "back": "assets/cards/406-Millie-Jackson/back.jpg",
+  "lane": "R&B & Soul"
+ },
+ {
+  "number": "407",
+  "name": "Arthur Alexander",
+  "folder": "407-Arthur-Alexander",
+  "front": "assets/cards/407-Arthur-Alexander/front.jpg",
+  "back": "assets/cards/407-Arthur-Alexander/back.jpg",
+  "lane": "R&B & Soul"
+ },
+ {
+  "number": "408",
+  "name": "Howard Tate",
+  "folder": "408-Howard-Tate",
+  "front": "assets/cards/408-Howard-Tate/front.jpg",
+  "back": "assets/cards/408-Howard-Tate/back.jpg",
+  "lane": "R&B & Soul"
+ },
+ {
+  "number": "409",
+  "name": "Merry Clayton",
+  "folder": "409-Merry-Clayton",
+  "front": "assets/cards/409-Merry-Clayton/front.jpg",
+  "back": "assets/cards/409-Merry-Clayton/back.jpg",
+  "lane": "R&B & Soul"
+ }
+]

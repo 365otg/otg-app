@@ -1,0 +1,62 @@
+{
+  "id": "./",
+  "name": "The O.T.G Network",
+  "short_name": "O.T.G Network",
+  "description": "The official O.T.G Network app: live stories across all 18 O.T.G Network blogs, Today in O.T.G History from the Perpetual Almanac, O.T.G Archives Card Vault, O.T.G Radio, and the 2027 Blueprint Library.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#08111F",
+  "theme_color": "#08111F",
+  "lang": "en",
+  "categories": [
+    "entertainment",
+    "music",
+    "news"
+  ],
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "assets/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Network Hub",
+      "url": "./#home"
+    },
+    {
+      "name": "Today in O.T.G History",
+      "url": "./#today"
+    },
+    {
+      "name": "Card Vault",
+      "url": "./#vault"
+    },
+    {
+      "name": "2027 Library",
+      "url": "./#store"
+    }
+  ]
+}

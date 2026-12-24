@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The O.T.G Network App | P80</title>
+<meta name="description" content="The official O.T.G Network app: live stories across all 18 O.T.G Network blogs, Today in O.T.G History from the O.T.G Perpetual Almanac, the O.T.G Archives Card Vault, O.T.G Radio, and the 2027 O.T.G Blueprint Library.">
+<meta name="theme-color" content="#08111F" id="themeColorMeta">
+<meta name="color-scheme" content="dark light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="O.T.G Network">
+<meta property="og:title" content="The O.T.G Network App">
+<meta property="og:description" content="Live stories across all 18 O.T.G Network blogs, Today in O.T.G History, O.T.G Radio, the O.T.G Archives Card Vault, and the 2027 Blueprint Library.">
+<meta property="og:image" content="assets/icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://365otg.github.io">
+<link rel="preconnect" href="https://i.ytimg.com">
+<script>
+(function(){
+  try {
+    var t = localStorage.getItem("otg_theme");
+    if (t === "light" || t === "dark") {
+      document.documentElement.setAttribute("data-theme", t);
+      var m = document.getElementById("themeColorMeta");
+      if (m) m.setAttribute("content", t === "light" ? "#F7F4EC" : "#08111F");
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<aside class="sidebar" aria-label="Primary">
+  <a class="brand" href="#home" data-tab="home">
+    <img src="assets/p80-logo.png" alt="P80 logo" width="52" height="52">
+    <span class="brand-text"><strong>The O.T.G Network</strong><small>P80 · Over Time Grind</small></span>
+  </a>
+  <nav class="side-nav" id="sideNav"></nav>
+  <div class="side-foot">
+    <button class="btn btn-outline btn-block theme-toggle" type="button" aria-label="Switch color theme">
+      <span class="theme-icon" aria-hidden="true"></span>
+      <span class="theme-label">Light Mode</span>
+    </button>
+    <button class="btn btn-gold btn-block install-trigger" type="button" hidden>Install App</button>
+    <p>Over Time Grind Productions, LLC</p>
+  </div>
+</aside>
+
+<div class="app">
+  <header class="topbar">
+    <a class="topbar-brand" href="#home">
+      <img src="assets/p80-logo.png" alt="P80 logo" width="36" height="36">
+      <span>The O.T.G Network</span>
+    </a>
+    <div class="topbar-actions">
+      <button class="btn btn-outline btn-sm theme-toggle" type="button" aria-label="Switch color theme">
+        <span class="theme-icon" aria-hidden="true"></span>
+        <span class="theme-label">Light</span>
+      </button>
+      <button class="btn btn-gold btn-sm install-trigger" type="button" hidden>Install</button>
+    </div>
+  </header>
+
+  <div class="install-banner" id="installBanner" hidden>
+    <img src="assets/p80-logo.png" alt="" width="40" height="40">
+    <div class="install-copy">
+      <strong>Install The O.T.G Network</strong>
+      <span id="installText">Add the app to your home screen for fast offline access.</span>
+    </div>
+    <button class="btn btn-gold btn-sm" id="installAction" type="button">Install</button>
+    <button class="icon-btn" id="installDismiss" type="button" aria-label="Dismiss install banner">&times;</button>
+  </div>
+
+  <main id="main" tabindex="-1">
+    <!-- HOME / NETWORK HUB -->
+    <section class="tab" id="tab-home" data-title="Network Hub">
+      <div class="hero">
+        <div class="hero-glow" aria-hidden="true"></div>
+        <img class="hero-logo" src="assets/p80-logo.png" alt="P80 logo" width="104" height="104">
+        <div class="hero-copy">
+          <p class="eyebrow">Official Network Hub</p>
+          <h1>The O.T.G Network</h1>
+          <p class="hero-date" id="heroDate"></p>
+        </div>
+        <div class="pills" role="group" aria-label="Quick navigation">
+          <a class="pill" href="#today">Today in History</a>
+          <a class="pill" href="#vault">Card Vault</a>
+          <a class="pill" href="#radio">YouTube &amp; Radio</a>
+          <a class="pill" href="#store">2027 Library</a>
+          <a class="pill pill-gold" href="https://charlesparismusic.gumroad.com/l/fnivyh" target="_blank" rel="noopener">4-Book Bundle</a>
+        </div>
+      </div>
+
+      <div id="popularSection" hidden>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Popular Across The Network</p>
+            <h2>Trending Stories</h2>
+          </div>
+        </div>
+        <div class="popular-grid" id="popularGrid"></div>
+      </div>
+
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">18 Blogs · Live Feed</p>
+          <h2>Latest From The O.T.G Network</h2>
+        </div>
+        <a id="feedVisit" class="btn btn-outline btn-sm" href="https://www.theotgnetwork.com" target="_blank" rel="noopener">Visit Site &rarr;</a>
+      </div>
+
+      <div class="feed-controls">
+        <div class="search-wrap feed-search-wrap">
+          <label class="sr-only" for="feedSearch">Search latest O.T.G Network stories</label>
+          <input type="search" id="feedSearch" placeholder="Search stories across all 18 O.T.G blogs…" autocomplete="off">
+        </div>
+        <div class="site-pills" id="sitePills" role="tablist" aria-label="Filter by O.T.G Network site"></div>
+      </div>
+
+      <div class="feed-meta">
+        <span class="muted small" id="feedStatus">Loading live stories…</span>
+      </div>
+      <div class="post-grid" id="postGrid" aria-live="polite">
+        <div class="card loading">Loading latest O.T.G Network stories…</div>
+      </div>
+      <div class="center-action" id="feedMoreWrap" hidden>
+        <button class="btn btn-outline" id="feedMoreBtn" type="button">Load More Stories</button>
+      </div>
+
+      <div class="hub-strip">
+        <a class="card hub-card" href="https://www.theotgnetwork.com/p/the-otg-wiki.html" target="_blank" rel="noopener">
+          <p class="eyebrow">Reference</p>
+          <h3>The O.T.G Wiki</h3>
+          <p class="muted small">Explore O.T.G artist, history, and culture profiles.</p>
+        </a>
+        <a class="card hub-card" href="https://www.theotgnetwork.com/p/the-otg-radio.html" target="_blank" rel="noopener">
+          <p class="eyebrow">Live Audio</p>
+          <h3>O.T.G Radio</h3>
+          <p class="muted small">Tune in to the official O.T.G Radio stream.</p>
+        </a>
+        <a class="card hub-card" href="https://brotherotg.substack.com" target="_blank" rel="noopener">
+          <p class="eyebrow">Newsletter</p>
+          <h3>O.T.G News on Substack</h3>
+          <p class="muted small">Get O.T.G News dispatches straight to your inbox.</p>
+        </a>
+      </div>
+
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Complete Directory</p>
+          <h2>All 18 O.T.G Network Sites</h2>
+        </div>
+      </div>
+      <div class="dir-grid" id="directoryGrid"></div>
+    </section>
+
+    <!-- ALMANAC / TODAY IN HISTORY -->
+    <section class="tab" id="tab-today" data-title="Today in History" hidden>
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">The O.T.G Perpetual Almanac (2027)</p>
+          <h2>Today in O.T.G History</h2>
+        </div>
+        <a class="btn btn-gold btn-sm" href="https://charlesparismusic.gumroad.com/l/zdqvkb" target="_blank" rel="noopener">Get the 2027 Almanac &rarr;</a>
+      </div>
+
+      <div class="card controls">
+        <div class="day-nav">
+          <button class="btn btn-outline" id="prevDay" type="button" aria-label="Previous day">&larr; Prev</button>
+          <button class="btn btn-outline" id="todayBtn" type="button">Today</button>
+          <button class="btn btn-outline" id="nextDay" type="button" aria-label="Next day">Next &rarr;</button>
+        </div>
+        <div class="pickers">
+          <label>Month
+            <select id="monthPick" aria-label="Month"></select>
+          </label>
+          <label>Day
+            <select id="dayPick" aria-label="Day"></select>
+          </label>
+        </div>
+        <div class="search-wrap">
+          <label class="sr-only" for="almSearch">Search the Almanac</label>
+          <input type="search" id="almSearch" placeholder="Search all 366 days: artist, film, figure, event…" autocomplete="off">
+          <div class="search-results" id="almResults" hidden></div>
+        </div>
+      </div>
+
+      <div id="dayView" class="day-view" aria-live="polite">
+        <div class="card loading">Loading today's history…</div>
+      </div>
+
+      <div class="card almanac-cta">
+        <div>
+          <p class="eyebrow">Full Print &amp; Digital Edition</p>
+          <h3>The O.T.G Perpetual Almanac (2027)</h3>
+          <p class="muted">All 366 days of music, culture, Black history, film, sports, sky lore, and People to Know in one permanent reference edition.</p>
+        </div>
+        <a class="btn btn-gold" href="https://charlesparismusic.gumroad.com/l/zdqvkb" target="_blank" rel="noopener">Get the Almanac on Gumroad &rarr;</a>
+      </div>
+    </section>
+
+    <!-- CARD VAULT -->
+    <section class="tab" id="tab-vault" data-title="Card Vault" hidden>
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">O.T.G Archives Trading Cards</p>
+          <h2>O.T.G Archives Card Vault</h2>
+        </div>
+        <a class="btn btn-gold btn-sm" href="https://charlesparismusic.gumroad.com/l/nbbeqr" target="_blank" rel="noopener">Complete 510-Card Vault &rarr;</a>
+      </div>
+
+      <div class="cta-row">
+        <a class="cta" href="https://charlesparismusic.gumroad.com/l/deigre" target="_blank" rel="noopener"><span class="cta-k">Free Starter</span><strong>Free 5-Card Pack</strong><span class="cta-go">Get it on Gumroad &rarr;</span></a>
+        <a class="cta cta-gold" href="https://charlesparismusic.gumroad.com/l/dwuauc" target="_blank" rel="noopener"><span class="cta-k">Foundational Set</span><strong>Complete Card Set — 26 Cards</strong><span class="cta-go">Get it on Gumroad &rarr;</span></a>
+        <a class="cta" href="https://charlesparismusic.gumroad.com/l/wmobfb" target="_blank" rel="noopener"><span class="cta-k">Collector Tier</span><strong>100-Card Legends Vault</strong><span class="cta-go">Get it on Gumroad &rarr;</span></a>
+        <a class="cta cta-gold" href="https://charlesparismusic.gumroad.com/l/nbbeqr" target="_blank" rel="noopener"><span class="cta-k">Master Archive</span><strong>Complete Vault — 510 Cards</strong><span class="cta-go">Get it on Gumroad &rarr;</span></a>
+        <a class="cta" href="https://charlesparismusic.gumroad.com/l/rtxaez" target="_blank" rel="noopener"><span class="cta-k">Membership</span><strong>Monthly Card Club</strong><span class="cta-go">Join on Gumroad &rarr;</span></a>
+        <a class="cta" href="https://charlesparismusic.gumroad.com/l/sddmsl" target="_blank" rel="noopener"><span class="cta-k">Companion Book</span><strong>The O.T.G Archives Collector's Book</strong><span class="cta-go">Get it on Gumroad &rarr;</span></a>
+      </div>
+
+      <h3 class="subhead">26-Card Interactive Showcase</h3>
+      <p class="muted">Tap any full-color card to flip between front and back. Use Expand for a full-size view.</p>
+      <div class="flip-grid" id="flipGrid"></div>
+
+      <h3 class="subhead">510-Card Master Catalog &amp; Checklist</h3>
+      <div class="card checklist-head">
+        <div class="progress-row">
+          <div>
+            <strong id="ownedCount">0 / 510 collected</strong>
+            <span class="muted small">Saved locally on this device</span>
+          </div>
+          <span class="progress-pct" id="ownedPct">0%</span>
+        </div>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="510" aria-valuenow="0" id="ownedBar"><span id="ownedFill"></span></div>
+        <div class="check-controls">
+          <label class="sr-only" for="cardSearch">Search 510-card catalog</label>
+          <input type="search" id="cardSearch" placeholder="Search by subject name or card number…" autocomplete="off">
+          <label class="sr-only" for="laneFilter">Filter by lane</label>
+          <select id="laneFilter"><option value="">All lanes</option></select>
+          <label class="sr-only" for="ownedFilter">Filter by collection status</label>
+          <select id="ownedFilter">
+            <option value="">All cards</option>
+            <option value="owned">Owned</option>
+            <option value="missing">Not yet owned</option>
+          </select>
+        </div>
+        <p class="muted small" id="checkSummary"></p>
+      </div>
+      <ul class="checklist" id="checklist"></ul>
+      <div class="center-action" id="checkMoreWrap" hidden>
+        <button class="btn btn-outline" id="checkMoreBtn" type="button">Show More Cards</button>
+      </div>
+    </section>
+
+    <!-- RADIO & VIDEO -->
+    <section class="tab" id="tab-radio" data-title="Radio &amp; Video" hidden>
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">YouTube Channels &amp; Live Audio</p>
+          <h2>Watch &amp; O.T.G Radio</h2>
+        </div>
+        <a class="btn btn-gold btn-sm" href="https://www.theotgnetwork.com/p/the-otg-radio.html" target="_blank" rel="noopener">Open O.T.G Radio &rarr;</a>
+      </div>
+
+      <div class="watch-grid">
+        <div class="card player-card">
+          <div class="player">
+            <iframe id="ytPlayer" title="O.T.G video player" src="https://www.youtube-nocookie.com/embed/MajXde8A3b0?rel=0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+          </div>
+          <div class="player-meta">
+            <div>
+              <h3 class="player-title" id="playerTitle">Loading featured video…</h3>
+              <p class="muted small" id="playerChannel">Select any video from Paris Eighty or Supply The Work below.</p>
+            </div>
+            <a class="btn btn-outline btn-sm" id="playerYtLink" href="https://www.youtube.com/@ParisEighty" target="_blank" rel="noopener">Watch on YouTube &rarr;</a>
+          </div>
+        </div>
+        <div class="card radio-card">
+          <div class="live-badge"><span class="dot"></span> O.T.G Radio</div>
+          <h3>O.T.G Radio Official Hub</h3>
+          <p>Stream O.T.G Radio directly on The O.T.G Network or tune in live on X via <strong>@ParisEighty</strong>.</p>
+          <a class="btn btn-gold btn-block" href="https://www.theotgnetwork.com/p/the-otg-radio.html" target="_blank" rel="noopener">Listen on O.T.G Radio &rarr;</a>
+          <a class="btn btn-outline btn-block" href="https://x.com/ParisEighty" target="_blank" rel="noopener">Live on X · @ParisEighty</a>
+          <div class="divider"></div>
+          <p class="muted small">Official YouTube Channels</p>
+          <a class="btn btn-yt btn-block" href="https://www.youtube.com/@ParisEighty?sub_confirmation=1" target="_blank" rel="noopener">Subscribe · @ParisEighty</a>
+          <a class="btn btn-yt btn-block" href="https://www.youtube.com/@SupplyTheWorkTV?sub_confirmation=1" target="_blank" rel="noopener">Subscribe · @SupplyTheWorkTV</a>
+        </div>
+      </div>
+
+      <div class="section-head" style="margin-top:1.6rem">
+        <div>
+          <p class="eyebrow">Official YouTube Channels</p>
+          <h3>Latest Videos · Paris Eighty &amp; Supply The Work</h3>
+        </div>
+        <div class="site-pills" id="videoChannelPills" role="tablist" aria-label="Filter YouTube channel">
+          <button class="site-pill active" type="button" role="tab" aria-selected="true" data-vch="all">All Channels</button>
+          <button class="site-pill" type="button" role="tab" aria-selected="false" data-vch="p80">Paris Eighty</button>
+          <button class="site-pill" type="button" role="tab" aria-selected="false" data-vch="stw">Supply The Work</button>
+        </div>
+      </div>
+      <div class="video-grid" id="videoGrid"></div>
+
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Network Essentials</p>
+          <h2>Wiki, Newsletter &amp; Official Hubs</h2>
+        </div>
+      </div>
+      <div class="hub-strip">
+        <a class="card hub-card" href="https://www.theotgnetwork.com/p/the-otg-wiki.html" target="_blank" rel="noopener">
+          <p class="eyebrow">Encyclopedia</p>
+          <h3>The O.T.G Wiki</h3>
+          <p class="muted small">Browse curated biographies, discographies, and cultural entries.</p>
+        </a>
+        <a class="card hub-card" href="https://brotherotg.substack.com" target="_blank" rel="noopener">
+          <p class="eyebrow">Substack</p>
+          <h3>O.T.G News</h3>
+          <p class="muted small">Long-form dispatches and announcements from O.T.G.</p>
+        </a>
+        <a class="card hub-card" href="https://www.theotgnetwork.com" target="_blank" rel="noopener">
+          <p class="eyebrow">Flagship Portal</p>
+          <h3>The O.T.G Network</h3>
+          <p class="muted small">Main portal linking all 18 O.T.G Network publications.</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- 2027 BLUEPRINT LIBRARY & STORE -->
+    <section class="tab" id="tab-store" data-title="2027 Library &amp; Store" hidden>
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">2027 O.T.G Blueprint Library</p>
+          <h2>Official Library &amp; Store</h2>
+        </div>
+        <a class="btn btn-gold" href="https://charlesparismusic.gumroad.com" target="_blank" rel="noopener">Visit Official Gumroad Store &rarr;</a>
+      </div>
+
+      <div class="card featured-bundle">
+        <div class="bundle-copy">
+          <div class="bundle-badges">
+            <span class="badge-gold">Flagship 2027 Release</span>
+            <span class="badge-promo" id="holidayPromoBadge" hidden>Code: HOLIDAY50 · 50% OFF through Dec 31</span>
+          </div>
+          <h3>Complete 4-Book Blueprint Bundle</h3>
+          <p class="muted">Get all four 2027 O.T.G Blueprints together — Independent, Entrepreneur, Faceless Media Network, and Music Producer — in one complete library.</p>
+        </div>
+        <div class="bundle-action">
+          <div class="bundle-price">$49</div>
+          <a class="btn btn-gold" href="https://charlesparismusic.gumroad.com/l/fnivyh" target="_blank" rel="noopener">Get the 4-Book Bundle &rarr;</a>
+        </div>
+      </div>
+
+      <div class="store-grid" id="storeGrid"></div>
+
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Official Social Hub</p>
+          <h2>Follow The O.T.G Network</h2>
+        </div>
+      </div>
+      <div class="follow-grid" id="followGrid"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <img src="assets/p80-logo.png" alt="" width="32" height="32">
+    <p>&copy; <span id="year"></span> Over Time Grind Productions, LLC · The O.T.G Network · P80</p>
+  </footer>
+</div>
+
+<nav class="bottom-nav" id="bottomNav" aria-label="Primary"></nav>
+
+<div class="modal" id="cardModal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-panel">
+    <button class="icon-btn modal-close" type="button" data-close aria-label="Close">&times;</button>
+    <h3 id="modalTitle"></h3>
+    <div class="modal-card" id="modalCard"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" type="button" id="modalFlip">Flip Card</button>
+      <button class="btn btn-outline" type="button" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="installModal" hidden role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-panel install-panel">
+    <button class="icon-btn modal-close" type="button" data-close aria-label="Close">&times;</button>
+    <img src="assets/p80-logo.png" alt="" width="64" height="64">
+    <h3 id="installModalTitle">Install The O.T.G Network</h3>
+    <div id="installSteps"></div>
+    <button class="btn btn-gold" type="button" data-close>Got It</button>
+  </div>
+</div>
+
+<script src="js/app.js" defer></script>
+</body>
+</html>
